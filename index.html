@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="星光跑酷" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#ff7eb3" />
+  <title>星光跑酷 · Sweet Dash</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hud hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <button id="btn-pause" class="icon-btn" aria-label="暂停" title="暂停 (P)">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16" rx="1.5"/>
+              <rect x="14" y="4" width="4" height="16" rx="1.5"/>
+            </svg>
+          </button>
+          <div class="coin-pill">
+            <span class="coin-icon">🪙</span>
+            <span id="hud-coins">0</span>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="score-box">
+            <div class="score-meta">
+              <span id="hud-multiplier" class="mult-badge">×1</span>
+              <span class="best-mini">最高 <strong id="hud-best">0</strong></span>
+            </div>
+            <div id="hud-score" class="score-value">000000</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone progress pill -->
+      <div class="zone-hud-wrap">
+        <div class="zone-pill">
+          <span id="hud-zone-name">🌸 樱花大道</span>
+          <div class="zone-prog-track"><div id="hud-zone-fill" class="zone-prog-fill"></div></div>
+        </div>
+      </div>
+
+      <!-- Zone transition banner -->
+      <div id="zone-banner" class="zone-banner hidden">
+        <div class="zone-banner-title" id="zone-banner-title">✨ 进入新区域</div>
+        <div class="zone-banner-tip" id="zone-banner-tip">玩法升级！</div>
+      </div>
+
+      <!-- Active power-ups bar -->
+      <div id="powerup-bar" class="powerup-bar"></div>
+
+      <!-- Bottom-right quick shield button (mobile friendly) -->
+      <div class="hud-bottom">
+        <button id="btn-shield" class="shield-fab" aria-label="开启护盾" title="双击屏幕或按 E 开启护盾">
+          <span class="shield-emoji">🫧</span>
+          <span id="shield-count" class="shield-badge">2</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating toast message -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Home / Title Overlay -->
+    <div id="screen-home" class="overlay screen-home">
+      <div class="top-utility">
+        <div class="wallet-group">
+          <div class="wallet-pill">
+            <span>🪙</span>
+            <span id="home-wallet">0</span>
+          </div>
+          <button id="btn-debt-pill" class="debt-pill hidden" title="点击查看搞笑欠条">
+            <span>💸</span>
+            <span>欠款 ¥<strong id="home-debt">0</strong></span>
+          </button>
+        </div>
+        <div class="audio-controls">
+          <button id="btn-bgm" class="icon-btn" aria-label="切换背景音乐" title="背景音乐">🎵</button>
+          <button id="btn-sfx" class="icon-btn" aria-label="切换音效" title="音效">🔊</button>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div class="ribbon-tag">✨ 无广告 · 专属纯净版 ✨</div>
+        <h1 class="game-title">星光跑酷</h1>
+        <p class="game-subtitle" id="home-greeting">今天也要开开心心，一起去兜风吧 💨</p>
+
+        <div class="stats-row">
+          <div class="stat-chip">
+            <span class="stat-label">最高纪录</span>
+            <span class="stat-num" id="home-best">0</span>
+          </div>
+          <div class="stat-chip">
+            <span class="stat-label">当前角色</span>
+            <span class="stat-num" id="home-char-name">元气少女</span>
+          </div>
+        </div>
+
+        <button id="btn-start" class="btn-primary pulse-btn">
+          <span>开始奔跑</span>
+          <span class="btn-arrow">▶</span>
+        </button>
+
+        <div class="home-actions">
+          <button id="btn-open-shop" class="btn-secondary">🎀 装扮与升级 <span id="quest-dot" class="quest-dot hidden"></span></button>
+          <button id="btn-open-help" class="btn-secondary">🎮 操作说明</button>
+        </div>
+      </div>
+
+      <div class="controls-hint-bar">
+        手机：上下左右滑动 / 双击开护盾 · 电脑：方向键或 WASD / 空格跳跃 / E 开护盾
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="screen-pause" class="overlay hidden">
+      <div class="modal-card">
+        <h2>休息一下 ☕</h2>
+        <p class="modal-desc">随时可以继续冲刺，进度不会丢哦</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary">继续奔跑 ▶</button>
+          <button id="btn-restart-pause" class="btn-secondary">重新开始 ↻</button>
+          <button id="btn-home-pause" class="btn-ghost">返回主页</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="screen-gameover" class="overlay hidden">
+      <div class="modal-card gameover-card">
+        <div id="new-record-banner" class="new-record hidden">🏆 刷新最高纪录啦！太厉害了！</div>
+        <h2 id="gameover-title">本轮跑酷完成！</h2>
+        <p id="gameover-quote" class="sweet-quote">差一点点就更远啦，再来一局吧～</p>
+
+        <div class="result-grid">
+          <div class="result-item">
+            <span class="result-label">本次得分</span>
+            <span class="result-val" id="over-score">0</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">历史最高</span>
+            <span class="result-val" id="over-best">0</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">收集金币</span>
+            <span class="result-val gold" id="over-coins">+0</span>
+          </div>
+          <div class="result-item">
+            <span class="result-label">奔跑距离</span>
+            <span class="result-val" id="over-dist">0m</span>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-retry" class="btn-primary">再来一局 ▶</button>
+          <div class="modal-row">
+            <button id="btn-over-shop" class="btn-secondary">🎀 换装 / 主题</button>
+            <button id="btn-over-home" class="btn-ghost">回主页</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shop / Customization Overlay -->
+    <div id="screen-shop" class="overlay hidden">
+      <div class="modal-card shop-card">
+        <div class="shop-header">
+          <h2>🎀 装扮小屋</h2>
+          <div class="wallet-pill small">
+            <span>🪙</span>
+            <span id="shop-wallet">0</span>
+          </div>
+          <button id="btn-close-shop" class="close-btn" aria-label="关闭">✕</button>
+        </div>
+
+        <div class="shop-tabs four-tabs">
+          <button class="tab-btn active" data-tab="characters">角色</button>
+          <button class="tab-btn" data-tab="themes">场景</button>
+          <button class="tab-btn" data-tab="upgrades">升级</button>
+          <button class="tab-btn" data-tab="quests">任务</button>
+        </div>
+
+        <div id="shop-list" class="shop-list"></div>
+      </div>
+    </div>
+
+    <!-- Help Overlay -->
+    <div id="screen-help" class="overlay hidden">
+      <div class="modal-card help-card">
+        <div class="shop-header">
+          <h2>🎮 玩法小贴士</h2>
+          <button id="btn-close-help" class="close-btn" aria-label="关闭">✕</button>
+        </div>
+        <ul class="help-list">
+          <li><strong>⬅️ ➡️ 换道：</strong>左滑/右滑（或 A/D、左右方向键）在三条赛道间灵活穿梭。</li>
+          <li><strong>⬆️ 跳跃：</strong>上滑（或 W、上键、空格）跨过路障，或冲上斜坡跳到列车车顶！</li>
+          <li><strong>⬇️ 翻滚 & 速降：</strong>下滑（或 S、下键）从高架横杆下钻过；在空中下滑可立刻快速落地！</li>
+          <li><strong>🫧 泡泡护盾：</strong>双击屏幕、点右下角泡泡按钮（或按 E / Shift）开启护盾，能抵挡一次撞击！</li>
+          <li><strong>✨ 强力道具：</strong>
+            <div class="help-powerups">
+              <span>🧲 磁铁吸金币</span>
+              <span>🚀 彩虹喷射飞天</span>
+              <span>⭐ 双倍得分</span>
+              <span>🫧 泡泡护盾</span>
+            </div>
+          </li>
+        </ul>
+        <button id="btn-help-ok" class="btn-primary">明白啦，出发！</button>
+      </div>
+    </div>
+
+    <!-- Fake Playable Ad: Mini Sheep-a-Sheep (Triggered every 2 deaths!) -->
+    <div id="screen-sheep-ad" class="overlay hidden">
+      <div class="modal-card ad-card">
+        <div class="ad-top-bar">
+          <span class="ad-badge">📢 整蛊假广告 · 绝不真收费</span>
+          <button id="btn-skip-ad" class="skip-ad-btn">跳过广告 (欠款 ¥5)</button>
+        </div>
+
+        <h2 class="ad-title">🐑 羊了个羊 · 快乐极简版</h2>
+        <p class="ad-tagline">「全国仅 99.9% 的小可爱能过这关」</p>
+        <p id="sheep-status" class="ad-status">凑齐 3 个相同图案即可消除，过关免欠款还送 20 金币！</p>
+
+        <div id="sheep-board" class="sheep-board"></div>
+        <div id="sheep-tray" class="sheep-tray"></div>
+
+        <div class="ad-footer">
+          <button id="btn-sheep-retry" class="btn-secondary">🔄 重摆本局</button>
+          <button id="btn-skip-ad-bottom" class="btn-debt">💸 懒得玩，欠款 ¥5 跳过</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Funny Boyfriend IOU / Debt Modal -->
+    <div id="screen-debt" class="overlay hidden">
+      <div class="modal-card debt-card">
+        <div class="shop-header">
+          <h2>📜 男朋友专属欠条</h2>
+          <button id="btn-close-debt" class="close-btn" aria-label="关闭">✕</button>
+        </div>
+        <div class="debt-amount-box">
+          <span class="debt-label">累计跳过广告记账</span>
+          <div class="debt-big">¥ <span id="debt-modal-amount">0</span></div>
+        </div>
+        <p class="modal-desc">
+          郑重声明：本游戏 <strong>绝不真的收一分钱</strong>！<br/>
+          纯属男朋友的小恶趣味，随时可用「一个抱抱」或「夸一句最帅」原地清零～
+        </p>
+        <div class="modal-actions">
+          <button id="btn-clear-debt" class="btn-primary">💕 抱抱抵消（一键清零）</button>
+          <button id="btn-keep-debt" class="btn-ghost">先赊着，继续攒欠条</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/sheep_ad.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
